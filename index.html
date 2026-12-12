@@ -211,7 +211,7 @@
 
   <script>
     // BURAYA APPS SCRIPT WEB UYGULAMASI (/exec) LİNKİNİ YAPIŞTIR:
-    const API_URL = "https://script.google.com/macros/s/AKfycbzNKkyEN55t0uisIaf7yLcLNkKH_43EhyafCxwB_fbuUQJd0NFiDumKBNz4pb_td1AP/exec";
+    const API_URL = "BURAYA_EXEC_URL_YAPISTIR";
 
     let allRates = [];
     let currentFilter = "core";
@@ -229,6 +229,26 @@
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       });
+    }
+
+    function formatPercent(val) {
+      let raw = String(val).trim().replace("%", "").replace(",", ".");
+      let num = parseFloat(raw);
+      if (isNaN(num)) return String(val);
+      if (!String(val).includes("%") && Math.abs(num) < 1) {
+        num = num * 100;
+      }
+      const sign = num > 0 ? "+" : "";
+      return `${sign}%${num.toLocaleString("tr-TR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    function formatTime(val) {
+      const str = String(val);
+      const match = str.match(/(\d{2}:\d{2})/);
+      return match ? match[1] : str;
     }
 
     async function fetchRates(forceRefresh = false) {
@@ -279,11 +299,9 @@
         : allRates;
 
       const html = list.map(r => {
-        const isNegative = String(r.change).includes("-");
+        const changeText = formatPercent(r.change);
+        const isNegative = changeText.includes("-");
         const badgeClass = isNegative ? "down" : "up";
-        const changeText = typeof r.change === "number"
-          ? `%${(r.change * 100).toFixed(2)}`
-          : r.change;
 
         return `
           <div class="card" onclick="selectCurrency('${r.code}')">
@@ -306,7 +324,7 @@
             </div>
             <div class="card-foot">
               <span>Gün İçi: ${formatNum(r.low)} – ${formatNum(r.high)}</span>
-              <span>Kaynak: ${r.time}</span>
+              <span>Kaynak: ${formatTime(r.time)}</span>
             </div>
           </div>
         `;
@@ -336,19 +354,4 @@
         result = amount * item.sell;
         info = `1 ${code} = ${formatNum(item.sell)} ₺`;
       } else if (mode === "toTRY_buy") {
-        result = amount * item.buy;
-        info = `1 ${code} = ${formatNum(item.buy)} ₺`;
-      } else {
-        result = item.sell > 0 ? amount / item.sell : 0;
-        suffix = code;
-        info = `1 ${code} = ${formatNum(item.sell)} ₺`;
-      }
-
-      document.getElementById("rateInfo").textContent = info;
-      document.getElementById("calcOutput").textContent = `${formatMoney(result)} ${suffix}`;
-    }
-
-    fetchRates(false);
-  </script>
-</body>
-</html>
+        result = amount *
